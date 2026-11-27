@@ -6,7 +6,10 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.2.20'
 }
 
-if (file("google-services.json").exists()) {
+// The personal "mine" flavor has its own application ID, which has no client in
+// google-services.json, so skip the plugin for it (push is disabled there).
+def isMineBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("mine") }
+if (file("google-services.json").exists() && !isMineBuild) {
     apply plugin: "com.google.gms.google-services"
 }
 
@@ -109,6 +112,10 @@ android {
         fdroid {
             dimension "default"
             applicationIdSuffix ".fdroid"
+        }
+        mine {
+            dimension "default"
+            applicationIdSuffix ".mine"
         }
     }
 
