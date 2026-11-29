@@ -1,6 +1,12 @@
+import {
+    isUnnamedPerson,
+    selectedUnnamedPeople,
+} from "@/services/cleanup/person-trash";
 import { sortPeople, type PeopleSortBy } from "@/utils/people-sort";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import {
     Box,
     Button,
@@ -21,21 +27,27 @@ import AutoSizer from "react-virtualized-auto-sizer";
 import { VariableSizeList, type ListChildComponentProps } from "react-window";
 import { PeopleEmptyState } from "../..";
 import { usePhotosNavigation } from "../../navigation/PhotosNavigationContext";
+import { TrashPeopleButton } from "./TrashPersonButton";
 
 export const PeopleOverview = ({
     people,
     allPeople,
     peopleSortBy,
     isFirstLoad,
+    onRemoteFilesPull,
 }: {
     people: Person[];
     allPeople: Person[];
     peopleSortBy: PeopleSortBy;
     isFirstLoad: boolean;
+    onRemoteFilesPull: () => Promise<void>;
 }) => {
     const { selectPerson: onSelectPerson } = usePhotosNavigation();
     const mobile = useMediaQuery(useTheme().breakpoints.down("md"));
     const [showingAllPeople, setShowingAllPeople] = useState(false);
+    const [selecting, setSelecting] = useState(false);
+    const [selectedIDs, setSelectedIDs] = useState<Set<string>>(new Set());
+    const [busy, setBusy] = useState(false);
     const sortedPeople = useMemo(
         () => sortPeople(people, peopleSortBy),
         [people, peopleSortBy],
@@ -55,6 +67,33 @@ export const PeopleOverview = ({
     const showMoreFacesButton = people.length > 0 && extraPeople.length > 0;
     const expandedPeople =
         showMoreFacesButton && showingAllPeople ? extraPeople : [];
+    const availablePeople = [
+        ...primaryPeople,
+        ...(people.length ? extraPeople : []),
+    ];
+    const selectedPeople = selectedUnnamedPeople(availablePeople, selectedIDs);
+    const activeSelectedIDs = new Set(
+        selectedPeople.map((person) => person.id),
+    );
+    const finishSelection = () => {
+        setSelecting(false);
+        setSelectedIDs(new Set());
+    };
+    const handlePersonClick = (id: string) => {
+        if (busy) return;
+        if (!selecting) {
+            onSelectPerson(id);
+            return;
+        }
+        const person = availablePeople.find((p) => p.id === id);
+        if (!person || !isUnnamedPerson(person)) return;
+        setSelectedIDs((previous) => {
+            const next = new Set(previous);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
 
     return (
         <Stack
@@ -78,6 +117,7 @@ export const PeopleOverview = ({
                     minHeight: 54,
                     flexShrink: 0,
                     gap: 2,
+                    flexWrap: "wrap",
                 }}
             >
                 <Stack sx={{ gap: "2px" }}>
@@ -108,7 +148,64 @@ export const PeopleOverview = ({
                               })}
                     </Typography>
                 </Stack>
+                <Button
+                    disabled={
+                        busy ||
+                        isFirstLoad ||
+                        (!selecting && !availablePeople.some(isUnnamedPerson))
+                    }
+                    onClick={() => {
+                        if (selecting) finishSelection();
+                        else setSelecting(true);
+                    }}
+                >
+                    {selecting ? "Cancel selection" : "Select unnamed people"}
+                </Button>
             </Stack>
+            {selecting && (
+                <Stack sx={{ gap: 1 }}>
+                    <Typography variant="small">
+                        Select faces to trash their whole photo groups,
+                        including photos with other named people.
+                    </Typography>
+                    <Stack
+                        direction="row"
+                        sx={{ alignItems: "center", gap: 1, flexWrap: "wrap" }}
+                    >
+                        <Typography role="status">
+                            {selectedPeople.length} unnamed people selected
+                        </Typography>
+                        <Button
+                            disabled={busy}
+                            onClick={() =>
+                                setSelectedIDs(
+                                    new Set([
+                                        ...activeSelectedIDs,
+                                        ...[...primaryPeople, ...expandedPeople]
+                                            .filter(isUnnamedPerson)
+                                            .map((person) => person.id),
+                                    ]),
+                                )
+                            }
+                        >
+                            Select all listed
+                        </Button>
+                        <Button
+                            disabled={busy || !selectedPeople.length}
+                            onClick={() => setSelectedIDs(new Set())}
+                        >
+                            Clear selection
+                        </Button>
+                        <TrashPeopleButton
+                            people={selectedPeople}
+                            onRemoteFilesPull={onRemoteFilesPull}
+                            onCompleted={finishSelection}
+                            onBusyChange={setBusy}
+                            label="Trash photos of selected people"
+                        />
+                    </Stack>
+                </Stack>
+            )}
             {isFirstLoad ? (
                 <PeopleLoadingGrid />
             ) : primaryPeople.length ? (
@@ -178,7 +275,10 @@ export const PeopleOverview = ({
                                     itemData={{
                                         items,
                                         columns,
-                                        onSelectPerson,
+                                        onSelectPerson: handlePersonClick,
+                                        selecting,
+                                        selectedIDs: activeSelectedIDs,
+                                        busy,
                                         showingAllPeople,
                                         onToggleShowingAllPeople: () =>
                                             setShowingAllPeople(
@@ -244,6 +344,9 @@ const PeopleRow = ({
     onSelectPerson: (id: string) => void;
     showingAllPeople: boolean;
     onToggleShowingAllPeople: () => void;
+    selecting: boolean;
+    selectedIDs: ReadonlySet<string>;
+    busy: boolean;
 }>) => {
     const item = data.items[index]!;
     if (item.type == "header") {
@@ -338,12 +441,54 @@ const PeopleRow = ({
                 <PersonButton
                     key={person.id}
                     onClick={() => data.onSelectPerson(person.id)}
+                    disabled={
+                        data.busy ||
+                        (data.selecting && !isUnnamedPerson(person))
+                    }
+                    aria-pressed={
+                        data.selecting && isUnnamedPerson(person)
+                            ? data.selectedIDs.has(person.id)
+                            : undefined
+                    }
+                    aria-label={
+                        data.selecting
+                            ? `Select ${person.name || "unnamed person"}, ${person.fileIDs.length} photos`
+                            : undefined
+                    }
+                    sx={
+                        data.selecting && !isUnnamedPerson(person)
+                            ? { opacity: 0.4 }
+                            : undefined
+                    }
                 >
-                    <ItemCard
-                        TileComponent={Portrait}
-                        coverFile={person.displayFaceFile}
-                        coverFaceID={person.displayFaceID}
-                    />
+                    <Box sx={{ position: "relative" }}>
+                        <ItemCard
+                            TileComponent={Portrait}
+                            coverFile={person.displayFaceFile}
+                            coverFaceID={person.displayFaceID}
+                        />
+                        {data.selecting && isUnnamedPerson(person) && (
+                            <Box
+                                aria-hidden
+                                sx={{
+                                    position: "absolute",
+                                    right: -2,
+                                    top: 0,
+                                    bgcolor: "background.paper",
+                                    borderRadius: "50%",
+                                    display: "flex",
+                                }}
+                            >
+                                {data.selectedIDs.has(person.id) ? (
+                                    <CheckCircleIcon
+                                        sx={{ color: "accent.main" }}
+                                    />
+                                ) : (
+                                    <RadioButtonUncheckedIcon />
+                                )}
+                            </Box>
+                        )}
+                    </Box>
                     <Typography
                         component="span"
                         sx={{

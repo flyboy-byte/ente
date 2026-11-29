@@ -68,6 +68,7 @@ export const PeopleSection = ({
                     allPeople={view.people}
                     peopleSortBy={preferences.peopleSortBy}
                     isFirstLoad={library.isFirstLoad}
+                    onRemoteFilesPull={operations.onRemoteFilesPull}
                 />
             )}
         </GallerySectionLayout>
