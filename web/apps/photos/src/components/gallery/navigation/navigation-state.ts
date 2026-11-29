@@ -18,7 +18,7 @@ export interface GalleryDestination {
 export interface GalleryNavigationState {
     destination: GalleryDestination;
     overlay?: {
-        section: "search" | "duplicates" | "large-files";
+        section: "search" | "duplicates" | "large-files" | "cleanup";
         suggestion?: SearchSuggestion;
         searchRevision?: number;
     };
@@ -38,7 +38,7 @@ export const initialNavigationState: GalleryNavigationState = {
 
 export type NavigationAction =
     | { type: "openSection"; section: GallerySectionID }
-    | { type: "showCleanup"; section: "duplicates" | "large-files" }
+    | { type: "showCleanup"; section: "duplicates" | "large-files" | "cleanup" }
     | { type: "dismissCleanup" }
     | { type: "resolveDestination"; destination: GalleryDestination }
     | { type: "showAll" }

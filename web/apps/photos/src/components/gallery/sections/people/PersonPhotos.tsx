@@ -120,6 +120,7 @@ export const PersonPhotos = ({
                 <PeopleHeader
                     person={activePerson}
                     people={view.visiblePeople}
+                    onRemoteFilesPull={operations.onRemoteFilesPull}
                 />
                 {hasSuggestions && (
                     <Stack

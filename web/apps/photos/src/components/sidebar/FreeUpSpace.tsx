@@ -16,6 +16,7 @@ export type FreeUpSpaceAction = Extract<
 type FreeUpSpaceProps = NestedSidebarDrawerVisibilityProps & {
     onShowLargeFiles: () => void;
     onShowDuplicates: () => void;
+    onShowCleanup: () => void;
     pendingAction?: FreeUpSpaceAction;
     onActionHandled?: (action?: FreeUpSpaceAction) => void;
 };
@@ -28,6 +29,7 @@ export const FreeUpSpace: React.FC<FreeUpSpaceProps> = ({
     onActionHandled,
     onShowLargeFiles,
     onShowDuplicates,
+    onShowCleanup,
 }) => {
     const handleRootClose = useCallback(() => {
         onClose();
@@ -72,6 +74,14 @@ export const FreeUpSpace: React.FC<FreeUpSpaceProps> = ({
             caption={t("free_up_space_caption")}
         >
             <Stack sx={{ px: 2, py: 1, gap: 1 }}>
+                <RowCard
+                    title="Cleanup studio"
+                    subtitle="Review unnamed faces, screenshots, and large videos"
+                    onClick={() => {
+                        onRootClose();
+                        onShowCleanup();
+                    }}
+                />
                 <RowCard
                     title={t("duplicates")}
                     subtitle={t("duplicates_subtitle")}

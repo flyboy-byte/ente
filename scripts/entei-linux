@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+entei_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="$entei_root/.local-tools/bin:$PATH"
+export CARGO_HOME="$entei_root/.local-tools/cargo"
+export ENTEI_PROFILE=1
+
+if [[ "$(node -p 'Number(process.versions.node.split(".")[0])')" -lt 24 ]]; then
+    echo 'Node 24+ is required. The local install belongs in .local-tools/bin.' >&2
+    exit 1
+fi
+
+case "${1:-dev}" in
+    setup)
+        cd "$entei_root/web"
+        npm ci --ignore-scripts
+        npm run build:prelogin-wasm
+        npm run build:photos-wasm
+        cd "$entei_root/desktop"
+        npm ci --ignore-scripts
+        node node_modules/electron/install.js
+        npm run postinstall
+        node scripts/napi.js build
+        ;;
+    dev)
+        cd "$entei_root/desktop"
+        npm run dev
+        ;;
+    check)
+        cd "$entei_root/web"
+        npm exec --workspace photos -- vitest --run tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts
+        npm exec --workspace photos -- eslint src/services/cleanup src/components/gallery/sections/cleanup/CleanupView.tsx src/components/gallery/sections/people/TrashPersonButton.tsx tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts --max-warnings 0
+        ;;
+    *)
+        echo 'Usage: scripts/entei-linux [setup|dev|check]' >&2
+        exit 2
+        ;;
+esac

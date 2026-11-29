@@ -19,6 +19,7 @@ import type { PhotosNavigationActions } from "../navigation/PhotosNavigationCont
 import type { GalleryState } from "../reducer";
 import { resolveAlbumDestination } from "./albums/album-files";
 import { AlbumsSection } from "./albums/AlbumsSection";
+import { CleanupSection } from "./cleanup/CleanupView";
 import { DuplicatesView } from "./cleanup/DuplicatesView";
 import { LargeFilesView } from "./cleanup/LargeFilesView";
 import { FeedSection } from "./feed/FeedSection";
@@ -194,6 +195,7 @@ export const gallerySections = {
         },
     },
     search: { View: SearchSection, hasNavigation: false },
+    cleanup: { hasNavigation: false, View: CleanupSection },
     duplicates: { hasNavigation: false, View: duplicatesView },
     "large-files": { hasNavigation: false, View: largeFilesView },
 } satisfies Record<string, GallerySectionDefinition>;

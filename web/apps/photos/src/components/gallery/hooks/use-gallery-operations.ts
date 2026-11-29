@@ -38,7 +38,8 @@ export const useGalleryOperations = (
             : undefined;
     const isCleanupViewOpen =
         navigation.overlay?.section === "duplicates" ||
-        navigation.overlay?.section === "large-files";
+        navigation.overlay?.section === "large-files" ||
+        navigation.overlay?.section === "cleanup";
     const { showLoadingBar, hideLoadingBar } = usePhotosAppContext();
     const [sectionActivity, setSectionActivity] = useState({
         selection: false,

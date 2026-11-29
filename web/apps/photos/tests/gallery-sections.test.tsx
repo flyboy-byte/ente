@@ -39,6 +39,9 @@ vi.mock("../src/components/gallery/sections/cleanup/DuplicatesView", () => ({
 vi.mock("../src/components/gallery/sections/cleanup/LargeFilesView", () => ({
     LargeFilesView: () => null,
 }));
+vi.mock("../src/components/gallery/sections/cleanup/CleanupView", () => ({
+    CleanupSection: () => null,
+}));
 vi.mock("ente-new/photos/services/ml", () => ({ isMLSupported: false }));
 
 const fixtureID = "fixture" as GallerySectionID;

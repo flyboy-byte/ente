@@ -95,20 +95,28 @@ import type {
 import { t } from "i18next";
 import React, { useEffect, useReducer, useState } from "react";
 import { usePhotosNavigation } from "../../navigation/PhotosNavigationContext";
+import { TrashPersonButton } from "./TrashPersonButton";
 
 interface PeopleHeaderProps {
     people: Person[];
     person: Person;
+    onRemoteFilesPull: () => Promise<void>;
 }
 
 export const PeopleHeader: React.FC<PeopleHeaderProps> = ({
     people,
     person,
+    onRemoteFilesPull,
 }) => {
     const { backToPeople } = usePhotosNavigation();
     return (
         <GalleryItemsHeaderAdapter
-            sx={{ display: "flex", alignItems: "center", gap: 2 }}
+            sx={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 2,
+            }}
         >
             <Tooltip title={t("go_back")}>
                 <IconButton
@@ -136,6 +144,10 @@ export const PeopleHeader: React.FC<PeopleHeaderProps> = ({
                     <ClusterPersonHeader person={person} people={people} />
                 )}
             </SpacedRow>
+            <TrashPersonButton
+                person={person}
+                onRemoteFilesPull={onRemoteFilesPull}
+            />
         </GalleryItemsHeaderAdapter>
     );
 };

@@ -237,6 +237,7 @@ export const PhotosNavigationShell: React.FC<
                 onActionHandled={handleSidebarActionHandled}
                 onShowLargeFiles={() => showCleanupView("large-files")}
                 onShowDuplicates={() => showCleanupView("duplicates")}
+                onShowCleanup={() => showCleanupView("cleanup")}
                 collectionNameByID={collectionNameByID}
                 onAuthenticateUser={onAuthenticateUser}
                 setLoading={setSettingsLoading}

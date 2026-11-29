@@ -13,6 +13,7 @@ import {
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import "./main/entei-profile";
 import {
     attachFSWatchIPCHandlers,
     attachIPCHandlers,
