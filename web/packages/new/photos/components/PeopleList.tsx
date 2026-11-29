@@ -2,6 +2,7 @@ import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { Skeleton, Stack, styled, Typography } from "@mui/material";
 import { useIsSmallWidth } from "ente-base/components/utils/hooks";
+import log from "ente-base/log";
 import type { EnteFile } from "ente-media/file";
 import { faceCrop, type AnnotatedFaceID } from "ente-new/photos/services/ml";
 import type {
@@ -307,8 +308,13 @@ const FaceCropImageView: React.FC<FaceCropImageViewProps> = ({
 
     useEffect(() => {
         let didCancel = false;
+        setURL(undefined);
 
-        void faceCrop(faceID, file).then((url) => !didCancel && setURL(url));
+        void faceCrop(faceID, file)
+            .then((url) => !didCancel && setURL(url))
+            .catch((error: unknown) =>
+                log.warn("Failed to fetch face preview", error),
+            );
 
         return () => {
             didCancel = true;

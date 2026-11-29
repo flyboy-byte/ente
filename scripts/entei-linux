@@ -29,8 +29,10 @@ case "${1:-dev}" in
         ;;
     check)
         cd "$entei_root/web"
-        npm exec --workspace photos -- vitest --run tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts
-        npm exec --workspace photos -- eslint src/services/cleanup src/components/gallery/sections/cleanup/CleanupView.tsx src/components/gallery/sections/people/TrashPersonButton.tsx tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts --max-warnings 0
+        npm exec --workspace photos -- vitest --run tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts tests/face-crop.test.ts
+        npm exec --workspace photos -- eslint src/services/cleanup src/components/gallery/sections/cleanup/CleanupView.tsx src/components/gallery/sections/people/TrashPersonButton.tsx src/components/gallery/sections/people/PeopleOverview.tsx src/components/gallery/sections/people/PeopleSection.tsx tests/cleanup.test.ts tests/cleanup-library.test.ts tests/cleanup-face-readiness.test.ts tests/cleanup-person-trash.test.ts --max-warnings 0
+        npm exec --workspace photos -- eslint tests/face-crop.test.ts --max-warnings 0
+        npm exec --workspace ente-new -- eslint photos/services/ml/crop.ts photos/services/ml/index.ts photos/components/Tiles.tsx photos/components/PeopleList.tsx --max-warnings 0
         ;;
     *)
         echo 'Usage: scripts/entei-linux [setup|dev|check]' >&2

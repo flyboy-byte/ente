@@ -30,22 +30,33 @@ export const ItemCard: React.FC<React.PropsWithChildren<ItemCardProps>> = ({
     children,
 }) => {
     const [coverImageURL, setCoverImageURL] = useState<string | undefined>();
+    const [coverImageFailed, setCoverImageFailed] = useState(false);
 
     useEffect(() => {
+        setCoverImageURL(undefined);
+        setCoverImageFailed(false);
         if (!coverFile) return undefined;
 
         let didCancel = false;
 
         if (coverFaceID) {
-            void faceCrop(coverFaceID, coverFile).then(
-                (url) => !didCancel && setCoverImageURL(url),
-            );
+            void faceCrop(coverFaceID, coverFile)
+                .then((url) => {
+                    if (didCancel) return;
+                    setCoverImageURL(url);
+                    setCoverImageFailed(!url);
+                })
+                .catch((error: unknown) => {
+                    log.warn("Failed to fetch face thumbnail", error);
+                    if (!didCancel) setCoverImageFailed(true);
+                });
         } else {
             void downloadManager
                 .renderableThumbnailURL(coverFile, isScrolling)
                 .then((url) => !didCancel && setCoverImageURL(url))
                 .catch((e: unknown) => {
                     log.warn("Failed to fetch thumbnail", e);
+                    if (!didCancel) setCoverImageFailed(true);
                 });
         }
 
@@ -56,8 +67,8 @@ export const ItemCard: React.FC<React.PropsWithChildren<ItemCardProps>> = ({
 
     return (
         <TileComponent {...{ onClick }}>
-            {coverFile?.metadata.hasStaticThumbnail ? (
-                <StaticThumbnail fileType={coverFile.metadata.fileType} />
+            {coverImageFailed || coverFile?.metadata.hasStaticThumbnail ? (
+                <StaticThumbnail fileType={coverFile?.metadata.fileType ?? 0} />
             ) : coverImageURL ? (
                 <img src={coverImageURL} />
             ) : (

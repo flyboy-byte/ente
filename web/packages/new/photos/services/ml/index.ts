@@ -389,7 +389,14 @@ export const faceCrop = async (faceID: string, file: EnteFile) => {
         _state.inFlightFaceCropRegens.set(file.id, inFlight);
     }
 
-    await inFlight;
+    try {
+        await inFlight;
+    } catch (error) {
+        // A failed decode/fetch must not poison this file's crop requests forever.
+        if (_state.inFlightFaceCropRegens.get(file.id) === inFlight)
+            _state.inFlightFaceCropRegens.delete(file.id);
+        throw error;
+    }
 
     let url = _state.faceCropObjectURLCache.get(faceID);
     if (!url) {

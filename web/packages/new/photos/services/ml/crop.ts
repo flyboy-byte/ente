@@ -1,4 +1,5 @@
 import { blobCache } from "ente-base/blob-cache";
+import log from "ente-base/log";
 import type { EnteFile } from "ente-media/file";
 import { fetchRenderableEnteFileBlob } from "./blob";
 import type { Box, FaceIndex } from "./face";
@@ -43,16 +44,40 @@ const saveFaceCrops = async (
     const cache = await blobCache("face-crops");
 
     return Promise.all(
-        faceIndex.faces.map(({ faceID, detection }) =>
-            extractFaceCrop(imageBitmap, detection.box).then((b) =>
-                cache.put(faceID, b),
-            ),
-        ),
+        faceIndex.faces.map(async ({ faceID, detection }) => {
+            try {
+                const crop = await extractFaceCrop(imageBitmap, detection.box);
+                if (crop) await cache.put(faceID, crop);
+                else log.warn(`Skipping invalid face crop ${faceID}`);
+            } catch (error) {
+                // One broken crop must not prevent the other faces from loading.
+                log.warn(`Failed to regenerate face crop ${faceID}`, error);
+            }
+        }),
     );
 };
 
-const extractFaceCrop = (imageBitmap: ImageBitmap, faceBox: Box) => {
+const extractFaceCrop = async (imageBitmap: ImageBitmap, faceBox: Box) => {
     const { width: imageWidth, height: imageHeight } = imageBitmap;
+    if (
+        ![
+            imageWidth,
+            imageHeight,
+            faceBox.x,
+            faceBox.y,
+            faceBox.width,
+            faceBox.height,
+        ].every(Number.isFinite) ||
+        imageWidth <= 0 ||
+        imageHeight <= 0 ||
+        faceBox.width <= 0 ||
+        faceBox.height <= 0 ||
+        faceBox.x >= 1 ||
+        faceBox.y >= 1 ||
+        faceBox.x + faceBox.width <= 0 ||
+        faceBox.y + faceBox.height <= 0
+    )
+        return undefined;
 
     // Detection boxes use normalized 0–1 coordinates.
     const faceX = faceBox.x * imageWidth;
@@ -80,11 +105,33 @@ const extractFaceCrop = (imageBitmap: ImageBitmap, faceBox: Box) => {
     const width = clamp(widthCrop, 0, imageWidth - x);
     const height = clamp(heightCrop, 0, imageHeight - y);
 
-    const canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d")!;
+    // Clipping can leave no overlap; extreme coordinates can overflow during math.
+    if (
+        ![x, y, width, height].every(Number.isFinite) ||
+        width <= 0 ||
+        height <= 0
+    )
+        return undefined;
+    const outputWidth = Math.ceil(width);
+    const outputHeight = Math.ceil(height);
+    if (outputWidth > 0xffff_ffff || outputHeight > 0xffff_ffff)
+        return undefined;
+    const canvas = new OffscreenCanvas(outputWidth, outputHeight);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not create a face crop canvas context");
     ctx.imageSmoothingQuality = "high";
 
-    ctx.drawImage(imageBitmap, x, y, width, height, 0, 0, width, height);
+    ctx.drawImage(
+        imageBitmap,
+        x,
+        y,
+        width,
+        height,
+        0,
+        0,
+        outputWidth,
+        outputHeight,
+    );
 
     return canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
 };

@@ -68,12 +68,15 @@ Not yet implemented: similar-shot grouping, whole-image blur scoring, AI recomme
 saved presets, grouped comparison UI, and naming faces inside cleanup. Face blur scores are
 not a reliable whole-image quality score. Do not present them as such.
 
+Parked at Logan's request (2026-11-29): a cleanup scan over the existing People groups.
+Keep the current People workflow as-is until he asks to revisit that idea.
+
 ## Verification
 
 Verified on 2026-11-29:
 
 - ~~Initial Photos test suite: 62 files, 556 tests passed (15 focused cleanup cases).~~
-  Current: 64 files, 575 tests passed, including 34 focused cleanup cases.
+  Current: 65 files, 593 tests passed, including 52 focused cleanup/crop cases.
 - Photos TypeScript check passed after compiling the existing WASM modules.
 - Changed web files and desktop entry/profile files passed ESLint.
 - Both prelogin and Photos WASM release builds passed.
@@ -134,3 +137,44 @@ empty groups, confirmation scope/count, and deferring the callback until confirm
 Verified: 64 Photos test files / 575 tests passed, including 34 focused cleanup tests;
 Photos TypeScript and lint for all changed code passed (2026-11-29).
 Actual authenticated batch deletion has not been executed by Codex.
+
+### Multi-select unnamed people (2026-11-29)
+
+Open **People → Select unnamed people**, then select multiple face tiles. Check marks
+and a live person count show the selection; named people are disabled in this mode.
+**Select all listed** adds unnamed people from the primary list and the expanded More faces
+list, if open. **Clear selection** and **Cancel selection** are available. Selections persist
+while scrolling and expanding/collapsing the list, but leaving the overview resets them.
+Removed people or people who acquire a saved name are excluded from the current selection.
+
+**Trash photos of selected people** unions the selected people's entire photo groups and
+uses the existing confirmation and mutation workflow. Shared photos and unavailable items
+are counted once, including for the exclusion count. The confirmation states the number
+of people and eligible library items, and includes mixed photos with named people as agreed.
+Selection controls are disabled during batch preparation and mutation, and clear on success.
+The single-person page retains its existing trash action through the same shared component.
+
+Verified: 578 Photos tests passed, including 37 focused cleanup tests; Photos TypeScript,
+lint for changed code, launcher syntax and diff whitespace checks passed. Regression cases
+cover overlapping groups, deduplicated counts, stale/named selections, and confirmation.
+Authenticated multi-person batch deletion has not been executed by Codex.
+
+### Invalid face-crop dimensions (2026-11-29)
+
+Logan reported `OffscreenCanvas: Value is not of type 'unsigned long'` while browsing faces.
+Zero-area detection boxes reproduce a path that divides by zero and yields NaN crop dimensions;
+the exact offending account face box was not inspected. Crop generation now validates finite,
+positive, overlapping geometry before padding and again after clipping, and passes positive
+integer dimensions within the unsigned-long range to the canvas. Subpixel crops round up to
+one pixel rather than becoming a zero-sized canvas.
+
+An invalid crop or failed conversion is isolated from other faces in the same image. Face
+tiles and suggestion previews catch crop-fetch failures; tiles display a placeholder for
+missing/failed crops. Failed file-level fetch/decode promises are removed from the in-flight
+cache so later requests can retry. Bitmap resources are closed. No face assignments or photo
+data are removed or reindexed by this fix. Reload the renderer to clear old failed requests.
+
+Verified: 15 crop regression cases and the complete 593-test Photos suite passed. Cases include
+zero/negative dimensions, NaN/infinity, fully/partially out-of-bounds boxes, subpixel crops,
+mixed valid/invalid faces and failed canvas conversion. The focused launcher check now includes
+crop tests and lint for the shared crop/thumbnail code.
